@@ -51,7 +51,9 @@ def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 def load_tools(path: str) -> list[dict[str, Any]]:
     """Read a JSON array of objects from a file or standard input."""
     if path == "-":
-        tools = json.load(sys.stdin, object_pairs_hook=_unique_fields)
+        # Do not inherit the terminal locale or surrogateescape for JSON input.
+        raw = sys.stdin.buffer.read().decode("utf-8")
+        tools = json.loads(raw, object_pairs_hook=_unique_fields)
     else:
         with open(path, encoding="utf-8") as fh:
             tools = json.load(fh, object_pairs_hook=_unique_fields)

@@ -42,6 +42,21 @@ class TestCatalog(unittest.TestCase):
                 self.assertNotIn(b"Traceback", result.stderr)
                 self.assertNotIn(b"PRIVATE", result.stderr)
 
+    def test_invalid_bytes_rejected_on_both_routes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "PRIVATE.json"
+            for data in (
+                b'[{"name":"\xff"}]',
+                "[]".encode("utf-16"),
+                "[]".encode("utf-32"),
+            ):
+                path.write_bytes(data)
+                for result in (self.invoke(data=data), self.invoke(str(path))):
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, b"")
+                    self.assertNotIn(b"Traceback", result.stderr)
+                    self.assertNotIn(b"PRIVATE", result.stderr)
+
     def test_missing_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self.invoke(str(Path(tmp) / "PRIVATE.json"))
